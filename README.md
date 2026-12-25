@@ -14,7 +14,9 @@ The three common ad formats of the Google Mobile Ads SDK in one Android app, in 
 
 ## Screenshots
 
-<!-- shots -->
+| Banner | Interstitial | Rewarded |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" width="220" alt="Banner"> | <img src="docs/screenshots/interstitial.png" width="220" alt="Interstitial"> | <img src="docs/screenshots/rewarded.png" width="220" alt="Rewarded"> |
 
 ## How it works
 
