@@ -20,7 +20,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.45"
-        app:strokeColor="#DBEAFE"
+        app:strokeColor="@color/outline"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -51,22 +51,34 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnInterstitialAd"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:layout_marginTop="28dp"
                 android:text="@string/show_interstitial_ads"
+                android:enabled="false"
                 android:textAllCaps="false"
                 app:cornerRadius="18dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRewardedAd"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:layout_marginTop="12dp"
                 android:text="@string/show_rewarded_ads"
+                android:enabled="false"
                 android:textAllCaps="false"
-                app:cornerRadius="18dp"
-                app:strokeColor="@color/colorPrimary" />
+                app:cornerRadius="18dp" />
+
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/text_secondary"
+                android:textSize="16sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

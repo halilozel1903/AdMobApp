@@ -1,13 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AdMob 2026</string>
-    <string name="main_title">Modern AdMob Demo</string>
-    <string name="main_subtitle">2026 Android SDK ve güncel Google Mobile Ads ile banner, geçiş ve ödüllü reklam örnekleri.</string>
-    <string name="ad_info">Reklam hazır.</string>
-    <string name="ad_loading">Reklam yükleniyor, lütfen tekrar deneyin.</string>
-    <string name="ad_closed">Reklam kapatıldı.</string>
-    <string name="rewarded_info">Kullanıcı ödül kazandı:</string>
-    <string name="show_rewarded_ads">Ödüllü Reklamı Göster</string>
-    <string name="show_interstitial_ads">Geçiş Reklamını Göster</string>
-    <string name="second_title">Reklam Sonrası Ekran</string>
-    <string name="second_subtitle">Demo akışı başarıyla tamamlandı.</string>
+    <string name="app_name">AdMob App</string>
+    <string name="main_title">AdMob examples</string>
+    <string name="main_subtitle">A banner at the bottom, an interstitial between two screens, and a rewarded ad that gives coins.</string>
+    <string name="show_interstitial_ads">Show an interstitial ad</string>
+    <string name="show_rewarded_ads">Show a rewarded ad</string>
+    <string name="ad_failed">An ad did not load: %1$s</string>
+    <plurals name="coins">
+        <item quantity="one">You have %1$d coin.</item>
+        <item quantity="other">You have %1$d coins.</item>
+    </plurals>
+    <string name="second_title">The next screen</string>
+    <string name="second_subtitle">An interstitial fits between two screens, where the user takes a break anyway.</string>
 </resources>
