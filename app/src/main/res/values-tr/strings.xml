@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdMob App</string>
+    <string name="main_title">AdMob örnekleri</string>
+    <string name="main_subtitle">Altta bir banner, iki ekran arasında bir geçiş reklamı ve jeton kazandıran bir ödüllü reklam.</string>
+    <string name="show_interstitial_ads">Geçiş reklamını göster</string>
+    <string name="show_rewarded_ads">Ödüllü reklamı göster</string>
+    <string name="ad_failed">Bir reklam yüklenemedi: %1$s</string>
+    <plurals name="coins">
+        <item quantity="one">%1$d jetonun var.</item>
+        <item quantity="other">%1$d jetonun var.</item>
+    </plurals>
+    <string name="second_title">Sonraki ekran</string>
+    <string name="second_subtitle">Geçiş reklamı, kullanıcının zaten ara verdiği iki ekran arasına uyar.</string>
+</resources>

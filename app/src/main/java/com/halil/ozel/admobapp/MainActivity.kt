@@ -2,8 +2,12 @@ package com.halil.ozel.admobapp
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
+import android.view.View
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -14,25 +18,38 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.halil.ozel.admobapp.databinding.ActivityMainBinding
+import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var interstitialAd: InterstitialAd? = null
     private var rewardedAd: RewardedAd? = null
+    private var coins = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.padForSystemBars()
 
-        MobileAds.initialize(this) {
-            loadBannerAd()
-            loadInterstitialAd()
-            loadRewardedAd()
-        }
+        coins = savedInstanceState?.getInt(KEY_COINS) ?: 0
+        showCoins()
 
         binding.btnInterstitialAd.setOnClickListener { showInterstitialAd() }
         binding.btnRewardedAd.setOnClickListener { showRewardedAd() }
+
+        // The start of the SDK reads from the disk, so it stays away from the main thread.
+        thread {
+            MobileAds.initialize(this) {
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    binding.bannerAdView.loadAd(AdRequest.Builder().build())
+                    loadInterstitialAd()
+                    loadRewardedAd()
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -50,26 +67,24 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun loadBannerAd() {
-        binding.bannerAdView.loadAd(createAdRequest())
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_COINS, coins)
     }
 
     private fun loadInterstitialAd() {
         InterstitialAd.load(
             this,
             INTERSTITIAL_AD_UNIT_ID,
-            createAdRequest(),
+            AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    interstitialAd = null
-                    showMessage(adError.message)
-                }
-
                 override fun onAdLoaded(ad: InterstitialAd) {
                     interstitialAd = ad
-                    showMessage(getString(R.string.ad_info))
+                    binding.btnInterstitialAd.isEnabled = true
                 }
-            }
+
+                override fun onAdFailedToLoad(error: LoadAdError) = showError(error)
+            },
         )
     }
 
@@ -77,88 +92,71 @@ class MainActivity : AppCompatActivity() {
         RewardedAd.load(
             this,
             REWARDED_AD_UNIT_ID,
-            createAdRequest(),
+            AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    rewardedAd = null
-                    showMessage(adError.message)
-                }
-
                 override fun onAdLoaded(ad: RewardedAd) {
                     rewardedAd = ad
-                    showMessage(getString(R.string.ad_info))
+                    binding.btnRewardedAd.isEnabled = true
                 }
-            }
+
+                override fun onAdFailedToLoad(error: LoadAdError) = showError(error)
+            },
         )
     }
 
+    /** Shows the ad, and opens the next screen when the user closes it. */
     private fun showInterstitialAd() {
-        val ad = interstitialAd
-        if (ad == null) {
-            showMessage(getString(R.string.ad_loading))
+        val ad = interstitialAd ?: return
+        // An ad can be shown once, so the next one is loaded when this one is gone.
+        interstitialAd = null
+        binding.btnInterstitialAd.isEnabled = false
+        ad.fullScreenContentCallback = whenClosed {
             loadInterstitialAd()
-            openSecondActivity()
-            return
-        }
-
-        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() {
-                interstitialAd = null
-                showMessage(getString(R.string.ad_closed))
-                loadInterstitialAd()
-                openSecondActivity()
-            }
-
-            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                interstitialAd = null
-                showMessage(adError.message)
-                loadInterstitialAd()
-                openSecondActivity()
-            }
+            startActivity(Intent(this, SecondActivity::class.java))
         }
         ad.show(this)
     }
 
+    /** Shows the ad. The reward only comes when the user watches enough of it. */
     private fun showRewardedAd() {
-        val ad = rewardedAd
-        if (ad == null) {
-            showMessage(getString(R.string.ad_loading))
-            loadRewardedAd()
-            openSecondActivity()
-            return
-        }
-
-        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() {
-                rewardedAd = null
-                loadRewardedAd()
-                openSecondActivity()
-            }
-
-            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                rewardedAd = null
-                showMessage(adError.message)
-                loadRewardedAd()
-                openSecondActivity()
-            }
-        }
-        ad.show(this) { rewardItem ->
-            showMessage("${getString(R.string.rewarded_info)} ${rewardItem.amount} ${rewardItem.type}")
+        val ad = rewardedAd ?: return
+        rewardedAd = null
+        binding.btnRewardedAd.isEnabled = false
+        ad.fullScreenContentCallback = whenClosed { loadRewardedAd() }
+        ad.show(this) { reward ->
+            coins += reward.amount
+            showCoins()
         }
     }
 
-    private fun createAdRequest(): AdRequest = AdRequest.Builder().build()
+    private fun whenClosed(action: () -> Unit) = object : FullScreenContentCallback() {
+        override fun onAdDismissedFullScreenContent() = action()
 
-    private fun openSecondActivity() {
-        startActivity(Intent(this, SecondActivity::class.java))
+        override fun onAdFailedToShowFullScreenContent(error: AdError) = action()
     }
 
-    private fun showMessage(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    private fun showCoins() {
+        binding.tvStatus.text = resources.getQuantityString(R.plurals.coins, coins, coins)
     }
 
-    companion object {
-        private const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
-        private const val REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
+    private fun showError(error: LoadAdError) {
+        binding.tvStatus.text = getString(R.string.ad_failed, error.message)
+    }
+
+    private companion object {
+        // Sample ad units of Google. They always show a test ad.
+        const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
+        const val REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
+        const val KEY_COINS = "coins"
+    }
+}
+
+/** Keeps the content clear of the status bar, the navigation bar and the camera. */
+fun View.padForSystemBars() {
+    val (left, top, right, bottom) = listOf(paddingLeft, paddingTop, paddingRight, paddingBottom)
+    ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        view.updatePadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom)
+        insets
     }
 }
